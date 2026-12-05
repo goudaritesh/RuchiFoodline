@@ -112,7 +112,7 @@ export function Navbar() {
             Categories
           </Link>
           <a
-            href="http://localhost:3002"
+            href={process.env.NEXT_PUBLIC_DISTRIBUTOR_URL || 'http://localhost:3002'}
             target="_blank"
             rel="noreferrer"
             className="whitespace-nowrap py-2 transition hover:text-[#ED1C24]"

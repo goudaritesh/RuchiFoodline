@@ -38,8 +38,8 @@ export function Footer() {
           <ul className="mt-3 space-y-2 text-sm text-stone-300">
             <li><Link href="/about" className="hover:text-white">About This Project</Link></li>
             <li><Link href="/assistant" className="hover:text-white">AI Shopping Assistant</Link></li>
-            <li><a href="http://localhost:3001" className="hover:text-white">Admin &amp; Inventory BI (:3001)</a></li>
-            <li><a href="http://localhost:3002" className="hover:text-white">Bulk Order / Distributor (:3002)</a></li>
+            <li><a href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'} target="_blank" rel="noreferrer" className="hover:text-white">Admin &amp; Inventory BI</a></li>
+            <li><a href={process.env.NEXT_PUBLIC_DISTRIBUTOR_URL || 'http://localhost:3002'} target="_blank" rel="noreferrer" className="hover:text-white">Bulk Order / Distributor</a></li>
           </ul>
         </div>
       </div>

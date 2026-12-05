@@ -1,16 +1,15 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
-import express, { Express, Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import helmet from 'helmet';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AppModule } from './app.module';
 
-if (!process.env.DATABASE_URL) {
+if (!process.env.VERCEL && !process.env.DATABASE_URL) {
   const candidates = [path.resolve(process.cwd(), '.env'), path.resolve(process.cwd(), '../../.env')];
   for (const envPath of candidates) {
     if (fs.existsSync(envPath)) {
@@ -77,17 +76,17 @@ export function configureNestApp(app: INestApplication, instanceId: string) {
   SwaggerModule.setup('api/docs', app, document);
 }
 
-let cachedServerPromise: Promise<Express> | null = null;
+let cachedServerPromise: Promise<(req: Request, res: Response) => void> | null = null;
 
-export async function getServerlessExpressApp(): Promise<Express> {
+export async function getServerlessExpressApp() {
   if (!cachedServerPromise) {
     cachedServerPromise = (async () => {
-      const server = express();
       const instanceId = process.env.INSTANCE_ID || `vercel-${process.pid}`;
-      const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+      // Use @nestjs/platform-express's bundled Express 4 runtime rather than root Express 5.
+      const app = await NestFactory.create(AppModule);
       configureNestApp(app, instanceId);
       await app.init();
-      return server;
+      return app.getHttpAdapter().getInstance() as (req: Request, res: Response) => void;
     })();
   }
   return cachedServerPromise;

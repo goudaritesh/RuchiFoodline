@@ -323,7 +323,9 @@ export default function HomePage() {
                 Know more
               </Link>
               <a
-                href="http://localhost:3001"
+                href={process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001'}
+                target="_blank"
+                rel="noreferrer"
                 className="rounded-full border border-stone-300 px-6 py-2.5 text-xs font-bold text-stone-800 hover:border-[#8B0000]"
               >
                 Open Admin &amp; BI Portal

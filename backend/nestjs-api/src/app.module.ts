@@ -35,6 +35,16 @@ export class SystemController {
   @Public()
   @Get('health')
   async health() {
+    if (!process.env.DATABASE_URL) {
+      return {
+        status: 'degraded',
+        service: 'ruchi-nestjs-api',
+        instanceId: process.env.INSTANCE_ID || `${os.hostname()}-${process.pid}`,
+        database: 'not_configured',
+        cache: this.cache.getStats(),
+        timestamp: new Date().toISOString(),
+      };
+    }
     await this.prisma.$queryRaw`SELECT 1`;
     return {
       status: 'ok',
