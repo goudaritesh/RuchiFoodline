@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Flame, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
@@ -40,7 +40,7 @@ export default function RegisterPage() {
           : res.message,
       );
     } catch (err: any) {
-      setError(err.message || 'Could not send optional backend verification OTP.');
+      setError(err.message || 'Could not send verification OTP. Please try again.');
     } finally {
       setSendingOtp(false);
     }
@@ -77,13 +77,9 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="rounded-2xl border border-[#E5CEC0] bg-white p-7 shadow-sm">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-          <Flame className="h-3.5 w-3.5 text-amber-600" />
-          Firebase Auth + Firestore Profile (ruchifoofline)
-        </div>
-        <h1 className="mt-3 font-serif text-2xl font-bold text-stone-900">Create Customer Account</h1>
+        <h1 className="font-serif text-2xl font-bold text-stone-900">Create Customer Account</h1>
         <p className="mt-1 text-xs text-stone-600">
-          Sign up with Email &amp; Password via Firebase Authentication and automatically store your profile in Cloud Firestore.
+          Create your Ruchi Foodline account for faster checkout, saved addresses, and order tracking.
         </p>
 
         {error && (
@@ -126,18 +122,18 @@ export default function RegisterPage() {
                 type="button"
                 onClick={sendOptionalOtp}
                 disabled={sendingOtp}
-                title="Optional backend API OTP sync"
+                title="Send email verification OTP"
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-[#E5CEC0] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#8B0000] transition hover:bg-[#F2EAE7] disabled:opacity-50"
               >
                 <MailCheck className="h-3.5 w-3.5" />
-                {sendingOtp ? 'Sending...' : 'Sync OTP'}
+                {sendingOtp ? 'Sending...' : 'Verify Email'}
               </button>
             </div>
           </div>
 
           {otpHint && (
             <div>
-              <label htmlFor="reg-otp" className="block text-xs font-semibold text-stone-700">Backend Verification OTP (Optional)</label>
+              <label htmlFor="reg-otp" className="block text-xs font-semibold text-stone-700">Email Verification Code (Optional)</label>
               <input
                 id="reg-otp"
                 maxLength={6}
@@ -192,7 +188,7 @@ export default function RegisterPage() {
             disabled={submitting}
             className="w-full rounded-xl bg-[#8B0000] py-3 text-sm font-semibold text-white transition hover:bg-[#6e0000] disabled:bg-stone-300"
           >
-            {submitting ? 'Creating Firebase Account...' : 'Create Account'}
+            {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 

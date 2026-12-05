@@ -307,13 +307,13 @@ export default function HomePage() {
         <div className="grid items-center gap-8 overflow-hidden rounded-3xl border border-[#E5CEC0] bg-white p-6 sm:p-10 lg:grid-cols-2">
           <div>
             <span className="rounded-full bg-[#F2EAE7] px-3 py-1 text-xs font-bold text-[#8B0000]">
-              Our Culinary Architecture
+              Our Culinary Heritage
             </span>
             <h2 className="mt-3 font-serif text-2xl font-bold text-stone-900 sm:text-4xl">
-              From Aroma-Rich Spices to AI-Powered Supply Intelligence
+              From Aroma-Rich Spices to Smart Everyday Kitchens
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-stone-600">
-              This portfolio storefront combines Ruchi Foodline&apos;s traditional spice &amp; pasta catalog aesthetic with enterprise-grade NestJS transactions, PostgreSQL FEFO batch expiry control, B2B distributor wholesale ordering, and Python ML business intelligence.
+              Explore Ruchi Foodline&apos;s authentic ground spices, handpicked whole masalas, durum wheat pasta, and fresh pantry essentials — curated with batch freshness tracking, B2B wholesale ordering, and an intelligent recipe &amp; shopping assistant.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link

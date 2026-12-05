@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Flame } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 
 export default function LoginPage() {
@@ -31,13 +30,9 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-14">
       <div className="rounded-2xl border border-[#E5CEC0] bg-white p-7 shadow-sm">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-          <Flame className="h-3.5 w-3.5 text-amber-600" />
-          Firebase Auth (Email &amp; Password) • ruchifoofline
-        </div>
-        <h1 className="mt-3 font-serif text-2xl font-bold text-stone-900">Sign In</h1>
+        <h1 className="font-serif text-2xl font-bold text-stone-900">Sign In</h1>
         <p className="mt-1 text-xs text-stone-500">
-          Authenticate via Firebase Email/Password &amp; sync your Ruchi profile to Cloud Firestore.
+          Sign in to your Ruchi Foodline account to view orders, saved items, and delivery addresses.
         </p>
 
         {error && <div className="mt-4 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</div>}

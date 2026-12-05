@@ -153,7 +153,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}, _retr
     res = await fetch(`${API_URL}${path}`, { ...options, headers });
   } catch {
     throw new ApiError(
-      `Unable to reach the Ruchi API server (${API_URL}). Please ensure the backend service is running.`,
+      'Unable to connect right now. Please check your internet connection and try again.',
       0,
     );
   }
