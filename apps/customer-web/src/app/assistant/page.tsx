@@ -22,8 +22,9 @@ import {
   UtensilsCrossed,
   Wrench,
 } from 'lucide-react';
-import { apiFetch, resolveImageUrl } from '@/lib/api';
+import { apiFetch, getSessionValue, resolveImageUrl } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { saveAiChatToFirestore } from '@/lib/firebase-db';
 
 interface RecommendedProd {
   id?: string;
@@ -176,7 +177,7 @@ function renderFormattedText(content: string) {
 }
 
 export default function AssistantPage() {
-  const { user } = useAuth();
+  const { user, firebaseUser } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
 
@@ -318,7 +319,7 @@ export default function AssistantPage() {
     setLoading(true);
 
     try {
-      const endpoint = user ? '/ai/chat' : '/ai/shopping-chat';
+      const endpoint = getSessionValue('ruchi_access_token') ? '/ai/chat' : '/ai/shopping-chat';
       const res = await apiFetch<any>(endpoint, {
         method: 'POST',
         body: JSON.stringify({
@@ -345,6 +346,18 @@ export default function AssistantPage() {
             : t,
         ),
       );
+      if (firebaseUser?.uid) {
+        const nextCount = (activeThread.messages?.length || 0) + 2;
+        saveAiChatToFirestore({
+          uid: firebaseUser.uid,
+          chatId: targetId,
+          title: activeThread.messages.length === 0 ? trimmed.slice(0, 80) : activeThread.title,
+          lastMessage: trimmed.slice(0, 1800),
+          messageCount: nextCount,
+        }).catch(() => {
+          // Non-blocking Firestore persistence
+        });
+      }
     } catch (e: any) {
       setThreads((prev) =>
         prev.map((t) =>

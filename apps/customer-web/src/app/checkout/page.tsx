@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { recordOrderInFirestore } from '@/lib/firebase-db';
 
 const addrSchema = z.object({
   label: z.string().min(2),
@@ -20,7 +21,7 @@ const addrSchema = z.object({
 });
 
 function CheckoutContent() {
-  const { user } = useAuth();
+  const { user, firebaseUser } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
   const qc = useQueryClient();
@@ -70,6 +71,24 @@ function CheckoutContent() {
       });
     },
     onSuccess: (order) => {
+      if (firebaseUser?.uid && order?.id) {
+        const items = cart?.items || [];
+        const itemSlugs = items
+          .map((i: any) => String(i.product?.slug || i.productId || 'item'))
+          .filter(Boolean);
+        recordOrderInFirestore({
+          uid: firebaseUser.uid,
+          orderId: String(order.id),
+          orderNumber: String(order.orderNumber || order.id),
+          itemsCount: Math.max(1, items.reduce((s: number, i: any) => s + Number(i.quantity || 1), 0)),
+          itemSlugs: itemSlugs.length ? itemSlugs : ['ruchi-order'],
+          subtotal: Number(order.subtotal ?? cart?.subtotal ?? 0),
+          discountAmount: Number(order.discountAmount ?? 0),
+          totalAmount: Number(order.totalAmount ?? cart?.subtotal ?? 0),
+        }).catch(() => {
+          // Non-blocking Firestore sync
+        });
+      }
       qc.invalidateQueries({ queryKey: ['cart'] });
       router.push(`/payment?orderId=${order.id}`);
     },

@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BarChart3, Boxes, BrainCircuit, LayoutDashboard, LogOut, MapPin, Package, Sparkles } from 'lucide-react';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { ADMIN_AUTH_EVENT, AdminApiError, apiFetch, clearAdminSession, getAdminStorage, getAdminUser, setAdminSession } from './lib/api';
+import { auth as firebaseAuth } from './lib/firebase';
 
 const AdminOverview = lazy(() => import('./pages/AdminOverview').then((m) => ({ default: m.AdminOverview })));
 const SalesIntelligence = lazy(() => import('./pages/SalesIntelligence').then((m) => ({ default: m.SalesIntelligence })));
@@ -189,6 +191,9 @@ export function App() {
         user: res.user,
       });
       setUser(res.user);
+      signInWithEmailAndPassword(firebaseAuth, email, password).catch(() => {
+        // Non-blocking Firebase session sync for Firestore admin tools
+      });
     } catch (error: any) {
       setErr(error.message);
     }
@@ -196,6 +201,11 @@ export function App() {
 
   const logout = async () => {
     const refreshToken = getAdminStorage('ruchi_admin_refresh_token');
+    try {
+      await signOut(firebaseAuth);
+    } catch {
+      // ignore
+    }
     try {
       await apiFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ refreshToken }) });
     } catch {

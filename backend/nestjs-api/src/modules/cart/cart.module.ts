@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Module, NotFoundException, Param, Post, Put } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, IsUUID, Min } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { CurrentUser, JwtUserPayload, Public } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
@@ -15,6 +15,7 @@ export class UpsertCartItemDto {
 
   @IsInt()
   @Min(1)
+  @Max(500)
   quantity: number;
 }
 
@@ -81,9 +82,13 @@ export class CartService {
       where: { cartId: cart.id, productId: dto.productId, variantId: dto.variantId ?? null },
     });
     if (existing) {
+      const nextQty = existing.quantity + dto.quantity;
+      if (nextQty > 500) {
+        throw new BadRequestException('Quantity per item cannot exceed 500');
+      }
       await this.prisma.cartItem.update({
         where: { id: existing.id },
-        data: { quantity: existing.quantity + dto.quantity },
+        data: { quantity: nextQty },
       });
     } else {
       await this.prisma.cartItem.create({
@@ -99,6 +104,9 @@ export class CartService {
   }
 
   async updateItemQty(userId: string, itemId: string, quantity: number) {
+    if (!Number.isInteger(quantity) || quantity > 500) {
+      throw new BadRequestException('Quantity must be a whole integer up to 500');
+    }
     const cart = await this.ensureCart(userId);
     const existing = await this.prisma.cartItem.findFirst({ where: { id: itemId, cartId: cart.id } });
     if (!existing) throw new NotFoundException('Cart item not found');
@@ -144,6 +152,14 @@ export class CartService {
   }
 
   async toggleWishlist(userId: string, productId: string) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId || '');
+    if (!isUuid) {
+      throw new BadRequestException('Valid productId UUID is required');
+    }
+    const prod = await this.prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
+    if (!prod) {
+      throw new NotFoundException('Product not found');
+    }
     const wl = await this.prisma.wishlist.upsert({
       where: { userId },
       update: {},
@@ -161,9 +177,18 @@ export class CartService {
   }
 
   async validateCoupon(code: string, subtotal: number) {
+    if (!Number.isFinite(subtotal) || subtotal < 0) {
+      throw new BadRequestException('Subtotal must be a non-negative number');
+    }
     const now = new Date();
-    const coupon = await this.prisma.coupon.findUnique({ where: { code: code.toUpperCase() } });
-    if (!coupon || !coupon.isActive || coupon.validFrom > now || coupon.validUntil < now) {
+    const coupon = await this.prisma.coupon.findUnique({ where: { code: code.trim().toUpperCase() } });
+    if (
+      !coupon ||
+      !coupon.isActive ||
+      coupon.validFrom > now ||
+      coupon.validUntil < now ||
+      (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit)
+    ) {
       throw new NotFoundException('Coupon is invalid or expired');
     }
     if (subtotal < Number(coupon.minOrderAmount)) {

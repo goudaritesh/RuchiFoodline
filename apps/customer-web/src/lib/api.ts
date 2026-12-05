@@ -81,9 +81,11 @@ export function clearSessionAuth() {
 
 export function resolveImageUrl(url?: string | null): string {
   if (!url) return '/images/ruchi/cat-all-products.webp';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  if (url.startsWith('/images/')) return url;
-  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+  const trimmed = url.trim();
+  if (/^(javascript|vbscript|data):/i.test(trimmed)) return '/images/ruchi/cat-all-products.webp';
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('/images/')) return trimmed;
+  return `${API_ORIGIN}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
 }
 
 export class ApiError extends Error {

@@ -49,9 +49,16 @@ export class SystemController {
   @Public()
   @Get('catalog-image/:slug')
   @Header('Content-Type', 'image/svg+xml')
+  @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'public, max-age=86400')
   serveProductSvg(@Param('slug') slug: string, @Res() res: Response) {
-    const cleanName = slug.replace(/\.svg$/i, '').replace(/-/g, ' ').toUpperCase();
+    const cleanName = (slug || '')
+      .replace(/\.svg$/i, '')
+      .replace(/[^a-zA-Z0-9\s_-]/g, ' ')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toUpperCase() || 'RUCHI PRODUCT';
     const palette = cleanName.includes('CHILLI')
       ? ['#B91C1C', '#FEE2E2']
       : cleanName.includes('TURMERIC') || cleanName.includes('HALDI')

@@ -39,6 +39,9 @@ export class PaymentsService {
     user: JwtUserPayload,
     body: { orderId: string; method?: PaymentMethod; idempotencyKey?: string },
   ) {
+    if (!body?.orderId || typeof body.orderId !== 'string') {
+      throw new BadRequestException('orderId is required');
+    }
     const order = await this.prisma.order.findUnique({ where: { id: body.orderId } });
     if (!order) throw new NotFoundException('Order not found');
     if (order.userId !== user.sub && user.role !== RoleName.ADMIN) {
@@ -166,6 +169,9 @@ export class PaymentsService {
     user: JwtUserPayload,
     body: { paymentId: string; simulateSuccess?: boolean; providerPaymentId?: string },
   ) {
+    if (!body?.paymentId || typeof body.paymentId !== 'string') {
+      throw new BadRequestException('paymentId is required');
+    }
     const payment = await this.prisma.payment.findUnique({
       where: { id: body.paymentId },
       include: { order: true },
@@ -176,6 +182,9 @@ export class PaymentsService {
     }
 
     if (body.simulateSuccess === false) {
+      if (payment.status === PaymentStatus.SUCCESS) {
+        throw new BadRequestException('Cannot fail an already verified payment');
+      }
       const failed = await this.prisma.payment.update({
         where: { id: payment.id },
         data: { status: PaymentStatus.FAILED },
@@ -215,6 +224,15 @@ export class PaymentsService {
       process.env.CASHFREE_SECRET_KEY ||
       'mock-webhook-secret-change-me';
 
+    if (timestampHeader) {
+      const parsedTs = /^\d+$/.test(timestampHeader)
+        ? Number(timestampHeader) * (timestampHeader.length <= 10 ? 1000 : 1)
+        : Date.parse(timestampHeader);
+      if (Number.isFinite(parsedTs) && Math.abs(Date.now() - parsedTs) > 5 * 60 * 1000) {
+        throw new UnauthorizedException('Stale payment webhook timestamp');
+      }
+    }
+
     const serialized = timestampHeader
       ? `${timestampHeader}${JSON.stringify(rawPayload)}`
       : JSON.stringify(rawPayload);
@@ -223,7 +241,9 @@ export class PaymentsService {
       .update(serialized)
       .digest('base64');
 
-    if (!signatureHeader || signatureHeader !== expectedSig) {
+    const sigBuf = Buffer.from(signatureHeader || '', 'utf8');
+    const expBuf = Buffer.from(expectedSig, 'utf8');
+    if (!signatureHeader || sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       throw new UnauthorizedException('Invalid payment webhook signature');
     }
 

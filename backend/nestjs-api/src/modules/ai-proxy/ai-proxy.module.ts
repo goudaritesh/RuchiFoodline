@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -20,14 +21,22 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 @Injectable()
 export class AiProxyService {
   private readonly aiBaseUrl = process.env.AI_ENGINE_URL || 'http://localhost:8000';
+  private readonly internalApiKey = process.env.AI_INTERNAL_API_KEY || '';
 
   constructor(private readonly prisma: PrismaService) {}
+
+  private buildHeaders(includeJson = true): Record<string, string> {
+    const headers: Record<string, string> = {};
+    if (includeJson) headers['Content-Type'] = 'application/json';
+    if (this.internalApiKey) headers['x-internal-api-key'] = this.internalApiKey;
+    return headers;
+  }
 
   private async postAi(path: string, body: unknown) {
     try {
       const res = await fetch(`${this.aiBaseUrl}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: this.buildHeaders(true),
         body: JSON.stringify(body),
       });
       const data = await res.json();
@@ -41,7 +50,9 @@ export class AiProxyService {
 
   private async getAi(path: string) {
     try {
-      const res = await fetch(`${this.aiBaseUrl}${path}`);
+      const res = await fetch(`${this.aiBaseUrl}${path}`, {
+        headers: this.buildHeaders(false),
+      });
       const data = await res.json();
       if (!res.ok) throw new BadGatewayException(data?.detail || 'AI Engine error');
       return data;
@@ -52,6 +63,12 @@ export class AiProxyService {
   }
 
   async chat(user: JwtUserPayload | null, body: { question: string; contextMode?: string; conversationId?: string }) {
+    const sanitizedQuestion = typeof body?.question === 'string'
+      ? body.question.replace(/[\u0000-\u001F\u007F]/g, ' ').trim()
+      : '';
+    if (!sanitizedQuestion || sanitizedQuestion.length > 1000) {
+      throw new BadRequestException('question must be a non-empty string up to 1000 characters');
+    }
     const isCustomer = !user || user.role === RoleName.CUSTOMER;
     const contextMode = isCustomer ? 'CUSTOMER_SHOPPING' : (body.contextMode || 'ADMIN_BI');
 
@@ -99,13 +116,13 @@ export class AiProxyService {
     let aiResponse: any;
     try {
       aiResponse = await this.postAi('/assistant/chat', {
-        question: body.question,
+        question: sanitizedQuestion,
         context_mode: contextMode,
         live_catalog: liveCatalog,
         live_inventory: liveInventory,
       });
     } catch {
-      const qTokens = (body.question || '')
+      const qTokens = sanitizedQuestion
         .toLowerCase()
         .split(/\s+/)
         .filter((w) => w.length >= 2);
@@ -143,17 +160,17 @@ export class AiProxyService {
     }
 
     const conv = body.conversationId
-      ? await this.prisma.aiConversation.findUnique({ where: { id: body.conversationId } })
+      ? await this.prisma.aiConversation.findFirst({ where: { id: body.conversationId, userId: user.sub } })
       : null;
     const activeConv =
       conv ||
       (await this.prisma.aiConversation.create({
-        data: { userId: user.sub, context: contextMode, title: body.question.slice(0, 120) },
+        data: { userId: user.sub, context: contextMode, title: sanitizedQuestion.slice(0, 120) },
       }));
 
     await this.prisma.aiMessage.createMany({
       data: [
-        { conversationId: activeConv.id, role: 'user', content: body.question },
+        { conversationId: activeConv.id, role: 'user', content: sanitizedQuestion },
         {
           conversationId: activeConv.id,
           role: 'assistant',

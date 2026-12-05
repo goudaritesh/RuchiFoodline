@@ -38,12 +38,22 @@ app = FastAPI(
     ),
 )
 
+ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:3002",
+    "http://localhost:4000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:4000",
+]
+MAX_CSV_UPLOAD_BYTES = 10 * 1024 * 1024
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "x-internal-api-key"],
 )
 
 
@@ -62,7 +72,7 @@ class SalesPredictionInput(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(..., min_length=2, max_length=1000)
+    question: str = Field(..., min_length=1, max_length=1000)
     context_mode: str = Field(default="ADMIN_BI")
     live_catalog: list[dict[str, Any]] | None = None
     live_inventory: list[dict[str, Any]] | None = None
@@ -114,8 +124,16 @@ async def validate_uploaded_csv(
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
 
+    total_read = 0
     with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
-        shutil.copyfileobj(file.file, tmp)
+        while chunk := await file.read(1024 * 1024):
+            total_read += len(chunk)
+            if total_read > MAX_CSV_UPLOAD_BYTES:
+                tmp_path = Path(tmp.name)
+                tmp.close()
+                tmp_path.unlink(missing_ok=True)
+                raise HTTPException(status_code=413, detail="CSV file exceeds maximum 10 MB upload limit.")
+            tmp.write(chunk)
         tmp_path = Path(tmp.name)
 
     try:

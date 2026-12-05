@@ -321,4 +321,106 @@ describe('Ruchi Foodline NestJS API Integration', () => {
     expect(res.body.answer).toBeTruthy();
     expect(res.body.data_sources).toContain('REAL_AUTHORIZED_DATA');
   });
+
+  it('Resists XSS, SQLi, stale webhook replay, and handles checkout/cart/distributor edge cases', async () => {
+    // 1. SVG XSS injection neutralized
+    const xssRes = await request(app.getHttpServer())
+      .get('/api/catalog-image/%3Cscript%3Ealert(1)%3C%2Fscript%3E')
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks).toString('utf8')));
+      })
+      .expect(200);
+    expect(xssRes.headers['x-content-type-options']).toBe('nosniff');
+    const svgText = String(xssRes.body || xssRes.text || '');
+    expect(svgText).toContain('<svg');
+    expect(svgText).not.toContain('<script');
+
+    // 2. SQL injection payload in search fails safely without 500
+    const sqliRes = await request(app.getHttpServer())
+      .get("/api/products?search=' OR 1=1; --")
+      .expect(200);
+    expect(Array.isArray(sqliRes.body.items)).toBe(true);
+
+    // 3. Duplicate split-line overselling & non-integer qty blocked cleanly
+    const prods = await request(app.getHttpServer()).get('/api/products?limit=2').expect(200);
+    const prodA = prods.body.items[0];
+    await request(app.getHttpServer())
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        items: [
+          { productId: prodA.id, quantity: prodA.availableStock },
+          { productId: prodA.id, quantity: 1 },
+        ],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ items: [{ productId: prodA.id, quantity: 1.5 }] })
+      .expect(400);
+
+    // 4. Negative subtotal coupon, invalid wishlist UUID & missing payment IDs return 400/404 cleanly
+    await request(app.getHttpServer())
+      .post('/api/coupons/validate')
+      .send({ code: 'RUCHI10', subtotal: -50 })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/wishlist/toggle')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ productId: 'not-a-uuid' })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/wishlist/toggle')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({ productId: '00000000-0000-0000-0000-000000000000' })
+      .expect(404);
+
+    await request(app.getHttpServer())
+      .post('/api/payments/create')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({})
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .post('/api/payments/verify')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({})
+      .expect(400);
+
+    // 5. Stale webhook timestamp (>5 mins old) rejected even with valid HMAC
+    const whSecret = process.env.CASHFREE_WEBHOOK_SECRET || 'mock-webhook-secret-change-me';
+    const staleTs = String(Date.now() - 10 * 60 * 1000);
+    const whBody = { providerOrderId: 'fake', status: 'SUCCESS' };
+    const staleSig = crypto.createHmac('sha256', whSecret).update(`${staleTs}${JSON.stringify(whBody)}`).digest('base64');
+    await request(app.getHttpServer())
+      .post('/api/payments/webhook')
+      .set('x-webhook-timestamp', staleTs)
+      .set('x-webhook-signature', staleSig)
+      .send(whBody)
+      .expect(401);
+
+    // 6. AI blank or oversized prompt rejected cleanly
+    await request(app.getHttpServer())
+      .post('/api/ai/shopping-chat')
+      .send({ question: '   ' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post('/api/ai/shopping-chat')
+      .send({ question: 'a'.repeat(1200) })
+      .expect(400);
+
+    // 7. Distributor bulk order exceeding credit limit rejected cleanly
+    await request(app.getHttpServer())
+      .post('/api/distributors/orders')
+      .set('Authorization', `Bearer ${distToken}`)
+      .send({ items: [{ productId: prodA.id, quantity: 99999 }] })
+      .expect(400);
+  });
 });

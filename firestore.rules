@@ -1,0 +1,303 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (Ruchi Foodline AI Commerce & Inventory)
+    // ===============================================================
+    //
+    // Collection: users/{userId}
+    //   - uid: string (required, immutable, == userId)
+    //   - email: string (required, valid email, <= 160 chars)
+    //   - fullName: string (required, 1..120 chars)
+    //   - phone: string (optional, <= 24 chars)
+    //   - role: string (required, 'CUSTOMER' | 'DISTRIBUTOR' | 'INVENTORY_MANAGER' | 'ADMIN')
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Subcollection: users/{userId}/cart/{itemId}
+    //   - uid: string (required, immutable, == userId)
+    //   - productId: string (required, 1..80 chars)
+    //   - slug: string (required, 1..160 chars)
+    //   - name: string (required, 1..160 chars)
+    //   - unitPrice: number (required, >= 0)
+    //   - quantity: int (required, 1..500)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: products/{productId}
+    //   - sku: string (required, 1..64 chars)
+    //   - slug: string (required, 1..160 chars)
+    //   - name: string (required, 1..160 chars)
+    //   - categoryName: string (required, 1..100 chars)
+    //   - unitLabel: string (required, 1..40 chars)
+    //   - basePrice: number (required, >= 0)
+    //   - mrp: number (required, >= 0)
+    //   - isActive: bool (required)
+    //   - imageUrl: string (optional, <= 512 chars)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: inventory/{inventoryId}
+    //   - sku: string (required, 1..64 chars)
+    //   - productId: string (required, 1..80 chars)
+    //   - warehouseCode: string (required, 1..40 chars)
+    //   - state: string (required, 1..80 chars)
+    //   - city: string (required, 1..80 chars)
+    //   - quantityOnHand: int (required, >= 0)
+    //   - reorderLevel: int (required, >= 0)
+    //   - expiryDate: timestamp (optional)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: orders/{orderId}
+    //   - uid: string (required, immutable)
+    //   - orderNumber: string (required, 1..60 chars, immutable)
+    //   - itemsCount: int (required, 1..200)
+    //   - itemSlugs: list<string> (required, <= 50 items)
+    //   - subtotal: number (required, >= 0)
+    //   - discountAmount: number (required, >= 0)
+    //   - totalAmount: number (required, >= 0)
+    //   - status: string ('PENDING' | 'PAYMENT_PENDING' | 'CONFIRMED' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED')
+    //   - paymentStatus: string ('PENDING' | 'SUCCESS' | 'FAILED')
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: ai_chats/{chatId}
+    //   - uid: string (required, immutable)
+    //   - title: string (required, 1..160 chars)
+    //   - lastMessage: string (required, 1..2000 chars)
+    //   - messageCount: int (required, 1..500)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return ('uid' in request.resource.data) &&
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return ('uid' in request.resource.data) &&
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isNonNegNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    function userDocExists() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'ADMIN' ||
+        (request.auth.token.email == 'admin@ruchifoodline.demo' && request.auth.token.email_verified == true) ||
+        (userDocExists() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN')
+      );
+    }
+
+    function isInventoryOperator() {
+      return isAdmin() || (
+        userDocExists() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'INVENTORY_MANAGER']
+      );
+    }
+
+    // Domain Validators (used on BOTH create and update)
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'fullName', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['uid', 'email', 'fullName', 'role', 'createdAt', 'updatedAt']) &&
+        validString(data.uid, 1, 128) &&
+        isValidEmail(data.email) &&
+        validString(data.fullName, 1, 120) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 24)) &&
+        data.role in ['CUSTOMER', 'DISTRIBUTOR', 'INVENTORY_MANAGER', 'ADMIN'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCartItem(data, expectedUid) {
+      return hasOnlyAllowedFields(['uid', 'productId', 'slug', 'name', 'unitPrice', 'quantity', 'updatedAt']) &&
+        hasRequiredFields(['uid', 'productId', 'slug', 'name', 'unitPrice', 'quantity', 'updatedAt']) &&
+        data.uid == expectedUid &&
+        validString(data.productId, 1, 80) &&
+        validString(data.slug, 1, 160) &&
+        validString(data.name, 1, 160) &&
+        isNonNegNumber(data.unitPrice) &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 500 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return hasOnlyAllowedFields(['sku', 'slug', 'name', 'categoryName', 'unitLabel', 'basePrice', 'mrp', 'isActive', 'imageUrl', 'updatedAt']) &&
+        hasRequiredFields(['sku', 'slug', 'name', 'categoryName', 'unitLabel', 'basePrice', 'mrp', 'isActive', 'updatedAt']) &&
+        validString(data.sku, 1, 64) &&
+        validString(data.slug, 1, 160) &&
+        validString(data.name, 1, 160) &&
+        validString(data.categoryName, 1, 100) &&
+        validString(data.unitLabel, 1, 40) &&
+        isNonNegNumber(data.basePrice) &&
+        isNonNegNumber(data.mrp) &&
+        data.isActive is bool &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 512)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInventory(data) {
+      return hasOnlyAllowedFields(['sku', 'productId', 'warehouseCode', 'state', 'city', 'quantityOnHand', 'reorderLevel', 'expiryDate', 'updatedAt']) &&
+        hasRequiredFields(['sku', 'productId', 'warehouseCode', 'state', 'city', 'quantityOnHand', 'reorderLevel', 'updatedAt']) &&
+        validString(data.sku, 1, 64) &&
+        validString(data.productId, 1, 80) &&
+        validString(data.warehouseCode, 1, 40) &&
+        validString(data.state, 1, 80) &&
+        validString(data.city, 1, 80) &&
+        data.quantityOnHand is int && data.quantityOnHand >= 0 &&
+        data.reorderLevel is int && data.reorderLevel >= 0 &&
+        (!('expiryDate' in data) || data.expiryDate is timestamp) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return hasOnlyAllowedFields(['uid', 'orderNumber', 'itemsCount', 'itemSlugs', 'subtotal', 'discountAmount', 'totalAmount', 'status', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['uid', 'orderNumber', 'itemsCount', 'itemSlugs', 'subtotal', 'discountAmount', 'totalAmount', 'status', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+        validString(data.uid, 1, 128) &&
+        validString(data.orderNumber, 1, 60) &&
+        data.itemsCount is int && data.itemsCount >= 1 && data.itemsCount <= 200 &&
+        data.itemSlugs is list && data.itemSlugs.size() >= 1 && data.itemSlugs.size() <= 50 &&
+        isNonNegNumber(data.subtotal) &&
+        isNonNegNumber(data.discountAmount) &&
+        isNonNegNumber(data.totalAmount) &&
+        data.status in ['PENDING', 'PAYMENT_PENDING', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'] &&
+        data.paymentStatus in ['PENDING', 'SUCCESS', 'FAILED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function validOrderTransition() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      return prev == next ||
+        (prev == 'PENDING' && next in ['PAYMENT_PENDING', 'CONFIRMED', 'CANCELLED']) ||
+        (prev == 'PAYMENT_PENDING' && next in ['CONFIRMED', 'CANCELLED']) ||
+        (prev == 'CONFIRMED' && next in ['PACKED', 'CANCELLED']) ||
+        (prev == 'PACKED' && next == 'SHIPPED') ||
+        (prev == 'SHIPPED' && next == 'DELIVERED');
+    }
+
+    function isValidAiChat(data) {
+      return hasOnlyAllowedFields(['uid', 'title', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(['uid', 'title', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+        validString(data.uid, 1, 128) &&
+        validString(data.title, 1, 160) &&
+        validString(data.lastMessage, 1, 2000) &&
+        data.messageCount is int && data.messageCount >= 1 && data.messageCount <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User Profiles (PII strictly locked to owner or admin)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        ((isOwner(userId) && uidUnchanged() && request.resource.data.role == 'CUSTOMER') || isAdmin());
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        ((isOwner(userId) && uidNotModified() && areImmutableFieldsUnchanged(['role'])) || isAdmin());
+      allow delete: if isAdmin();
+
+      match /cart/{itemId} {
+        allow read: if isOwner(userId) && exists(/databases/$(database)/documents/users/$(userId));
+        allow create: if isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidCartItem(request.resource.data, userId);
+        allow update: if isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          isValidCartItem(request.resource.data, userId) &&
+          uidNotModified();
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Product Catalog (authenticated reads; admin-only writes)
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Warehouse & FEFO Inventory (inventory operator & admin access)
+    match /inventory/{inventoryId} {
+      allow read: if isInventoryOperator();
+      allow create, update: if isInventoryOperator() && isValidInventory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Orders (strict owner create/read; admin/operator status transitions)
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        isValidOrder(request.resource.data) &&
+        request.resource.data.status in ['PENDING', 'PAYMENT_PENDING'] &&
+        request.resource.data.paymentStatus == 'PENDING';
+      allow update: if isAdmin() &&
+        isValidOrder(request.resource.data) &&
+        areImmutableFieldsUnchanged(['uid', 'orderNumber', 'createdAt']) &&
+        validOrderTransition();
+      allow delete: if false;
+    }
+
+    // AI Culinary Chat Metadata (strict owner access)
+    match /ai_chats/{chatId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && uidUnchanged() && isValidAiChat(request.resource.data);
+      allow update: if isDocOwner() &&
+        uidNotModified() &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
+        isValidAiChat(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+  }
+}

@@ -7,7 +7,7 @@
   "test_rows": 1705,
   "best_model": "RandomForestRegressor",
   "artifact_path": "C:\\Users\\RITESH\\Ruchi Foodline\\ai-engine\\models\\best_sales_model.joblib",
-  "trained_at": "2026-12-05T07:52:50.829769+00:00",
+  "trained_at": "2026-12-05T10:01:03.499403+00:00",
   "models": [
     {
       "model_name": "RandomForestRegressor",

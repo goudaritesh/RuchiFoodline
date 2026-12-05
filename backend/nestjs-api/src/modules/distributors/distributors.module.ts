@@ -17,6 +17,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { DistributorApprovalStatus, OrderStatus, PaymentMethod, PaymentStatus, RoleName } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { Response } from 'express';
 import { AuditService } from '../../common/audit/audit.module';
 import { CurrentUser, JwtUserPayload, Public, Roles } from '../../common/decorators/auth.decorators';
@@ -232,35 +233,56 @@ export class DistributorsService {
     }
     if (!body.items?.length) throw new BadRequestException('Bulk order requires at least one item');
 
+    // Consolidate duplicate lines and enforce integer quantities before pricing/credit checks
+    const mergedMap = new Map<string, number>();
+    for (const raw of body.items) {
+      if (!raw?.productId || typeof raw.productId !== 'string') {
+        throw new BadRequestException('Invalid productId in bulk order items');
+      }
+      if (!Number.isInteger(raw.quantity) || raw.quantity < 1 || raw.quantity > 100000) {
+        throw new BadRequestException('Wholesale item quantity must be a whole positive integer');
+      }
+      mergedMap.set(raw.productId, (mergedMap.get(raw.productId) || 0) + raw.quantity);
+    }
+
     return this.prisma.$transaction(async (tx) => {
       let totalCents = 0;
       const preparedItems: any[] = [];
 
-      for (const reqItem of body.items) {
+      for (const [productId, quantity] of mergedMap.entries()) {
         const product = await tx.product.findUnique({
-          where: { id: reqItem.productId },
+          where: { id: productId },
           include: { distributorPricing: { where: { distributorId: profile.id, isActive: true } } },
         });
-        if (!product) throw new NotFoundException(`Product ${reqItem.productId} not found`);
+        if (!product || !product.isActive) throw new NotFoundException(`Product ${productId} not found`);
         const custom = product.distributorPricing[0];
         const moq = custom?.minOrderQuantity ?? 10;
-        if (reqItem.quantity < moq) {
+        if (quantity < moq) {
           throw new BadRequestException(`Minimum order quantity for ${product.name} is ${moq}`);
         }
         const unitPrice = custom ? Number(custom.wholesalePrice) : Number((Number(product.basePrice) * 0.8).toFixed(2));
         const unitCents = Math.round(unitPrice * 100);
-        const lineCents = unitCents * reqItem.quantity;
+        const lineCents = unitCents * quantity;
         totalCents += lineCents;
         preparedItems.push({
           productId: product.id,
-          quantity: reqItem.quantity,
-          unitPrice: (unitCents / 100).toFixed(2),
+          quantity,
+          unitPrice: (unitPrice).toFixed(2),
           lineTotal: (lineCents / 100).toFixed(2),
         });
       }
 
+      const creditLimitCents = Math.round(Number(profile.creditLimit) * 100);
+      const balanceCents = Math.round(Number(profile.outstandingBalance) * 100);
+      if (balanceCents + totalCents > creditLimitCents) {
+        throw new BadRequestException(
+          `Order exceeds approved credit limit (Rs. ${Number(profile.creditLimit).toFixed(2)}). Please record payment first.`,
+        );
+      }
+
       const warehouseId = body.warehouseId || profile.warehouses[0]?.warehouseId || null;
-      const orderNumber = `DIST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+      const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+      const orderNumber = `DIST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}-${suffix}`;
 
       const order = await tx.distributorOrder.create({
         data: {
@@ -271,7 +293,7 @@ export class DistributorsService {
           paymentStatus: PaymentStatus.PENDING,
           totalAmount: (totalCents / 100).toFixed(2),
           invoiceNumber: `INV-${orderNumber}`,
-          trackingNumber: `TRK-DIST-${Date.now().toString().slice(-6)}`,
+          trackingNumber: `TRK-DIST-${Date.now().toString().slice(-6)}-${suffix}`,
           notes: body.notes,
           items: { create: preparedItems },
         },

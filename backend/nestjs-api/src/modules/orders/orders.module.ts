@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { BatchStatus, OrderStatus, RoleName } from '@prisma/client';
+import crypto from 'node:crypto';
 import { Response } from 'express';
 import { AuditService } from '../../common/audit/audit.module';
 import { CurrentUser, JwtUserPayload, Roles } from '../../common/decorators/auth.decorators';
@@ -54,6 +55,28 @@ export class OrdersService {
     if (!lineInputs?.length) {
       throw new BadRequestException('Order must contain at least one item');
     }
+
+    // Consolidate duplicate (productId, variantId) lines to prevent split-line overselling
+    const mergedMap = new Map<string, { productId: string; variantId?: string; quantity: number }>();
+    for (const raw of lineInputs) {
+      if (!raw?.productId || typeof raw.productId !== 'string') {
+        throw new BadRequestException('Invalid productId in order items');
+      }
+      if (!Number.isInteger(raw.quantity) || raw.quantity < 1 || raw.quantity > 1000) {
+        throw new BadRequestException('Item quantity must be a whole integer between 1 and 1000');
+      }
+      const key = `${raw.productId}:${raw.variantId || ''}`;
+      const existing = mergedMap.get(key);
+      if (existing) {
+        existing.quantity += raw.quantity;
+        if (existing.quantity > 1000) {
+          throw new BadRequestException('Cumulative quantity per product cannot exceed 1000');
+        }
+      } else {
+        mergedMap.set(key, { productId: raw.productId, variantId: raw.variantId, quantity: raw.quantity });
+      }
+    }
+    lineInputs = Array.from(mergedMap.values());
 
     let shippingSnap = body.shippingAddress || null;
     if (body.addressId) {
@@ -143,6 +166,7 @@ export class OrdersService {
         if (
           coupon &&
           coupon.isActive &&
+          (!coupon.usageLimit || coupon.usedCount < coupon.usageLimit) &&
           coupon.validFrom <= new Date() &&
           coupon.validUntil >= new Date() &&
           subtotalCents >= Math.round(Number(coupon.minOrderAmount) * 100)
@@ -164,7 +188,8 @@ export class OrdersService {
 
       const deliveryCents = subtotalCents >= 49900 ? 0 : 4000;
       const totalCents = Math.max(0, subtotalCents - discountCents + deliveryCents + taxCents);
-      const orderNumber = `RCH-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+      const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+      const orderNumber = `RCH-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}-${suffix}`;
 
       const user = await tx.user.findUnique({ where: { id: userId }, select: { fullName: true } });
 
@@ -186,7 +211,7 @@ export class OrdersService {
           items: { create: preparedItems },
           shipment: {
             create: {
-              trackingNumber: `TRK-${Date.now().toString().slice(-8)}`,
+              trackingNumber: `TRK-${Date.now().toString().slice(-8)}-${suffix}`,
               status: 'AWAITING_PAYMENT',
               timeline: [{ status: 'ORDER_CREATED', at: new Date().toISOString() }],
             },

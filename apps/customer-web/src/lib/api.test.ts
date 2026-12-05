@@ -6,6 +6,7 @@ import {
   resolveImageUrl,
   setSessionAuth,
 } from '@/lib/api';
+import { FIREBASE_APP_ID, FIREBASE_PROJECT_ID } from '@/lib/firebase';
 
 function makeMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -74,5 +75,13 @@ describe('Customer Web Storefront Helpers', () => {
     } finally {
       (globalThis as any).window = origWindow;
     }
+  });
+
+  it('handles missing/unsafe image URLs gracefully and exposes ruchifoofline Firebase config', () => {
+    expect(resolveImageUrl(null)).toBe('/images/ruchi/cat-all-products.webp');
+    expect(resolveImageUrl(undefined)).toBe('/images/ruchi/cat-all-products.webp');
+    expect(resolveImageUrl('javascript:alert(1)')).toBe('/images/ruchi/cat-all-products.webp');
+    expect(FIREBASE_PROJECT_ID).toBe('ruchifoofline');
+    expect(FIREBASE_APP_ID).toBe('1:563021969481:web:3a6ebf6b9014954966a798');
   });
 });
