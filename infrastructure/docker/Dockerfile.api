@@ -1,0 +1,20 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY package.json ./
+COPY database/package.json ./database/
+COPY backend/nestjs-api/package.json ./backend/nestjs-api/
+RUN npm install --workspace=database --workspace=backend/nestjs-api
+COPY database ./database
+COPY backend/nestjs-api ./backend/nestjs-api
+RUN npx prisma generate --schema=database/prisma/schema.prisma
+RUN npm --workspace=backend/nestjs-api run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/database ./database
+COPY --from=builder /app/backend/nestjs-api/dist ./backend/nestjs-api/dist
+COPY --from=builder /app/backend/nestjs-api/package.json ./backend/nestjs-api/package.json
+EXPOSE 4000
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=database/prisma/schema.prisma && node backend/nestjs-api/dist/main.js"]

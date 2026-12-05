@@ -1,0 +1,60 @@
+name: Ruchi Foodline Portfolio CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ruchi_foodline
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ruchi_foodline?schema=public
+      JWT_ACCESS_SECRET: ci-test-access-secret-key-min-32-chars
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-key-min-32-chars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema=database/prisma/schema.prisma
+      - run: npx prisma migrate deploy --schema=database/prisma/schema.prisma
+      - run: npm --workspace=database run seed
+      - run: npm run build
+      - run: npm --workspace=backend/nestjs-api test
+
+  ai-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r ai-engine/requirements.txt
+      - run: python ai-engine/tests/test_ai_engine.py
+
+  flutter-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.8'
+      - run: cd apps/customer-mobile && flutter pub get && flutter test

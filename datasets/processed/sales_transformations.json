@@ -1,0 +1,18 @@
+{
+  "source_label": "SAMPLE_SALES_DATASET",
+  "file_name": "K_class_sales_clean.csv",
+  "total_rows": 8523,
+  "valid_rows": 8523,
+  "rejected_rows": 0,
+  "duplicate_count": 0,
+  "data_quality_status": "CLEANED_WITH_WARNINGS",
+  "transformations": [
+    "Normalized Item_Fat_Content variants (LF/low fat -> Low Fat, reg -> Regular) across 545 rows.",
+    "Normalized Outlet_Location_Type spacing (e.g. Tier1 -> Tier 1) across 2388 rows.",
+    "Imputed 714 zero Item_Weight values using per-item median (fallback global median 11.80).",
+    "Checked duplicate records: 0 exact key duplicates found.",
+    "Preserved 526 records with Item_Visibility == 0.0 as raw sample artifacts (documented for ML feature awareness)."
+  ],
+  "validation_errors": [],
+  "processed_at": "2026-12-05T07:51:52.086513+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "ruchi-ai-commerce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ruchi Foodline - AI Commerce, Inventory, Distributor & Business Intelligence Ecosystem (Portfolio Project)",
+  "workspaces": [
+    "backend/nestjs-api",
+    "apps/customer-web",
+    "apps/admin-dashboard",
+    "apps/distributor-dashboard",
+    "database"
+  ],
+  "scripts": {
+    "db:generate": "npx prisma generate --schema=database/prisma/schema.prisma",
+    "db:migrate": "npx prisma migrate deploy --schema=database/prisma/schema.prisma",
+    "db:seed": "npm --workspace=database run seed",
+    "dev:pg-embedded": "node database/embedded-pg.mjs",
+    "dev:ai": "python -m uvicorn app.main:app --app-dir ai-engine --port 8000",
+    "dev:api": "npm --workspace=backend/nestjs-api run start:dev",
+    "dev:web": "npm --workspace=apps/customer-web run dev",
+    "dev:admin": "npm --workspace=apps/admin-dashboard run dev",
+    "dev:distributor": "npm --workspace=apps/distributor-dashboard run dev",
+    "dev:all": "node scripts/dev-all.mjs",
+    "build": "npm --workspace=backend/nestjs-api run build && npm --workspace=apps/customer-web run build && npm --workspace=apps/admin-dashboard run build && npm --workspace=apps/distributor-dashboard run build",
+    "test:api": "npm --workspace=backend/nestjs-api test",
+    "test:web": "npm --workspace=apps/customer-web test"
+  }
+}

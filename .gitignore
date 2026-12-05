@@ -1,0 +1,17 @@
+node_modules/
+.env
+dist/
+.next/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tsbuildinfo
+*.log
+.idea/
+database/.pglite-data/
+uploads/
+backend/nestjs-api/uploads/
+apps/customer-mobile/build/
+apps/customer-mobile/.dart_tool/
+apps/customer-mobile/.flutter-plugins*
+ai-engine/models/*.joblib

@@ -1,0 +1,681 @@
+{
+  "source_label": "SAMPLE_SALES_DATASET",
+  "model_scope": "REGRESSION_SALES_VALUE_ESTIMATE",
+  "disclaimer": "Trained on external unverified sample dataset (SAMPLE_SALES_DATASET / K_class_sales_clean.csv). This is a static sales-value regression model estimating Item_Outlet_Sales from product & outlet attributes, not a future time-series demand forecast.",
+  "target_variable": "Item_Outlet_Sales",
+  "train_rows": 6818,
+  "test_rows": 1705,
+  "best_model": "RandomForestRegressor",
+  "artifact_path": "C:\\Users\\RITESH\\Ruchi Foodline\\ai-engine\\models\\best_sales_model.joblib",
+  "trained_at": "2026-12-05T07:52:50.829769+00:00",
+  "models": [
+    {
+      "model_name": "RandomForestRegressor",
+      "mae": 722.9978,
+      "rmse": 1035.9843,
+      "r2_score": 0.6051,
+      "feature_importance": [
+        {
+          "feature": "Item_MRP",
+          "importance": 0.5042,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Outlet_Type",
+          "importance": 0.3085,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Item_Visibility",
+          "importance": 0.0513,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Outlet_Identifier",
+          "importance": 0.0499,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Item_Weight",
+          "importance": 0.0362,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Outlet_Establishment_Year",
+          "importance": 0.0231,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Item_Type",
+          "importance": 0.0167,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Item_Fat_Content",
+          "importance": 0.0051,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Outlet_Location_Type",
+          "importance": 0.0021,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Outlet_Size",
+          "importance": 0.002,
+          "model": "RandomForestRegressor"
+        },
+        {
+          "feature": "Item_Identifier",
+          "importance": 0.0011,
+          "model": "RandomForestRegressor"
+        }
+      ]
+    },
+    {
+      "model_name": "GradientBoostingRegressor",
+      "mae": 728.3847,
+      "rmse": 1038.294,
+      "r2_score": 0.6034,
+      "feature_importance": [
+        {
+          "feature": "Item_MRP",
+          "importance": 0.5206,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Outlet_Type",
+          "importance": 0.341,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Outlet_Identifier",
+          "importance": 0.0611,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Item_Identifier",
+          "importance": 0.0383,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Outlet_Establishment_Year",
+          "importance": 0.0325,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Item_Visibility",
+          "importance": 0.0032,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Item_Weight",
+          "importance": 0.0024,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Outlet_Location_Type",
+          "importance": 0.0003,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Outlet_Size",
+          "importance": 0.0003,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Item_Type",
+          "importance": 0.0003,
+          "model": "GradientBoostingRegressor"
+        },
+        {
+          "feature": "Item_Fat_Content",
+          "importance": 0.0,
+          "model": "GradientBoostingRegressor"
+        }
+      ]
+    },
+    {
+      "model_name": "LinearRegression",
+      "mae": 892.6862,
+      "rmse": 1242.2528,
+      "r2_score": 0.4322,
+      "feature_importance": [
+        {
+          "feature": "Item_Identifier",
+          "importance": 0.9942,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Outlet_Identifier",
+          "importance": 0.0022,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Outlet_Type",
+          "importance": 0.0019,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Item_Type",
+          "importance": 0.001,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Item_MRP",
+          "importance": 0.0002,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Outlet_Size",
+          "importance": 0.0001,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Outlet_Location_Type",
+          "importance": 0.0001,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Outlet_Establishment_Year",
+          "importance": 0.0001,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Item_Fat_Content",
+          "importance": 0.0,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Item_Weight",
+          "importance": 0.0,
+          "model": "LinearRegression"
+        },
+        {
+          "feature": "Item_Visibility",
+          "importance": 0.0,
+          "model": "LinearRegression"
+        }
+      ]
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "Item_MRP",
+      "importance": 0.5042,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Outlet_Type",
+      "importance": 0.3085,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Item_Visibility",
+      "importance": 0.0513,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Outlet_Identifier",
+      "importance": 0.0499,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Item_Weight",
+      "importance": 0.0362,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Outlet_Establishment_Year",
+      "importance": 0.0231,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Item_Type",
+      "importance": 0.0167,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Item_Fat_Content",
+      "importance": 0.0051,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Outlet_Location_Type",
+      "importance": 0.0021,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Outlet_Size",
+      "importance": 0.002,
+      "model": "RandomForestRegressor"
+    },
+    {
+      "feature": "Item_Identifier",
+      "importance": 0.0011,
+      "model": "RandomForestRegressor"
+    }
+  ],
+  "actual_vs_predicted": [
+    {
+      "itemIdentifier": "FDI28",
+      "outletIdentifier": "OUT013",
+      "itemType": "Frozen Foods",
+      "actual": 1743.06,
+      "predicted": 905.95
+    },
+    {
+      "itemIdentifier": "FDG09",
+      "outletIdentifier": "OUT017",
+      "itemType": "Fruits and Vegetables",
+      "actual": 2065.31,
+      "predicted": 3050.74
+    },
+    {
+      "itemIdentifier": "FDY47",
+      "outletIdentifier": "OUT013",
+      "itemType": "Breads",
+      "actual": 1038.65,
+      "predicted": 2011.53
+    },
+    {
+      "itemIdentifier": "FDS50",
+      "outletIdentifier": "OUT045",
+      "itemType": "Dairy",
+      "actual": 5321.07,
+      "predicted": 3221.51
+    },
+    {
+      "itemIdentifier": "DRL37",
+      "outletIdentifier": "OUT035",
+      "itemType": "Soft Drinks",
+      "actual": 735.71,
+      "predicted": 715.35
+    },
+    {
+      "itemIdentifier": "FDI41",
+      "outletIdentifier": "OUT017",
+      "itemType": "Frozen Foods",
+      "actual": 1765.7,
+      "predicted": 2483.73
+    },
+    {
+      "itemIdentifier": "FDH08",
+      "outletIdentifier": "OUT019",
+      "itemType": "Fruits and Vegetables",
+      "actual": 459.4,
+      "predicted": 576.64
+    },
+    {
+      "itemIdentifier": "FDG32",
+      "outletIdentifier": "OUT046",
+      "itemType": "Fruits and Vegetables",
+      "actual": 1556.64,
+      "predicted": 2898.69
+    },
+    {
+      "itemIdentifier": "NCQ38",
+      "outletIdentifier": "OUT013",
+      "itemType": "Others",
+      "actual": 2024.03,
+      "predicted": 1605.91
+    },
+    {
+      "itemIdentifier": "FDH31",
+      "outletIdentifier": "OUT019",
+      "itemType": "Meat",
+      "actual": 198.41,
+      "predicted": 252.13
+    },
+    {
+      "itemIdentifier": "DRI37",
+      "outletIdentifier": "OUT017",
+      "itemType": "Soft Drinks",
+      "actual": 468.72,
+      "predicted": 807.98
+    },
+    {
+      "itemIdentifier": "NCP55",
+      "outletIdentifier": "OUT017",
+      "itemType": "Others",
+      "actual": 939.44,
+      "predicted": 903.94
+    },
+    {
+      "itemIdentifier": "FDB15",
+      "outletIdentifier": "OUT017",
+      "itemType": "Dairy",
+      "actual": 3954.85,
+      "predicted": 3763.49
+    },
+    {
+      "itemIdentifier": "FDK58",
+      "outletIdentifier": "OUT018",
+      "itemType": "Snack Foods",
+      "actual": 1012.02,
+      "predicted": 1568.19
+    },
+    {
+      "itemIdentifier": "FDE59",
+      "outletIdentifier": "OUT010",
+      "itemType": "Starchy Foods",
+      "actual": 179.77,
+      "predicted": 60.83
+    },
+    {
+      "itemIdentifier": "DRD60",
+      "outletIdentifier": "OUT046",
+      "itemType": "Soft Drinks",
+      "actual": 5634.67,
+      "predicted": 3130.24
+    },
+    {
+      "itemIdentifier": "FDU13",
+      "outletIdentifier": "OUT035",
+      "itemType": "Canned",
+      "actual": 4414.25,
+      "predicted": 2330.24
+    },
+    {
+      "itemIdentifier": "DRC13",
+      "outletIdentifier": "OUT018",
+      "itemType": "Soft Drinks",
+      "actual": 985.38,
+      "predicted": 1736.66
+    },
+    {
+      "itemIdentifier": "FDC14",
+      "outletIdentifier": "OUT027",
+      "itemType": "Canned",
+      "actual": 1342.25,
+      "predicted": 1134.08
+    },
+    {
+      "itemIdentifier": "FDW57",
+      "outletIdentifier": "OUT045",
+      "itemType": "Snack Foods",
+      "actual": 1948.13,
+      "predicted": 2986.13
+    },
+    {
+      "itemIdentifier": "NCG30",
+      "outletIdentifier": "OUT027",
+      "itemType": "Household",
+      "actual": 2863.61,
+      "predicted": 2976.34
+    },
+    {
+      "itemIdentifier": "FDZ47",
+      "outletIdentifier": "OUT027",
+      "itemType": "Baking Goods",
+      "actual": 3273.74,
+      "predicted": 2819.13
+    },
+    {
+      "itemIdentifier": "FDQ34",
+      "outletIdentifier": "OUT018",
+      "itemType": "Snack Foods",
+      "actual": 1482.07,
+      "predicted": 1341.45
+    },
+    {
+      "itemIdentifier": "NCM07",
+      "outletIdentifier": "OUT017",
+      "itemType": "Others",
+      "actual": 1593.93,
+      "predicted": 1392.99
+    },
+    {
+      "itemIdentifier": "FDK55",
+      "outletIdentifier": "OUT019",
+      "itemType": "Meat",
+      "actual": 178.43,
+      "predicted": 222.0
+    },
+    {
+      "itemIdentifier": "FDK40",
+      "outletIdentifier": "OUT018",
+      "itemType": "Frozen Foods",
+      "actual": 5785.8,
+      "predicted": 3801.52
+    },
+    {
+      "itemIdentifier": "FDC40",
+      "outletIdentifier": "OUT017",
+      "itemType": "Dairy",
+      "actual": 1869.57,
+      "predicted": 1352.37
+    },
+    {
+      "itemIdentifier": "DRB48",
+      "outletIdentifier": "OUT035",
+      "itemType": "Soft Drinks",
+      "actual": 746.36,
+      "predicted": 683.8
+    },
+    {
+      "itemIdentifier": "FDB21",
+      "outletIdentifier": "OUT017",
+      "itemType": "Fruits and Vegetables",
+      "actual": 1691.8,
+      "predicted": 4174.89
+    },
+    {
+      "itemIdentifier": "NCC55",
+      "outletIdentifier": "OUT018",
+      "itemType": "Household",
+      "actual": 372.85,
+      "predicted": 431.52
+    },
+    {
+      "itemIdentifier": "FDG31",
+      "outletIdentifier": "OUT027",
+      "itemType": "Meat",
+      "actual": 2518.72,
+      "predicted": 1781.36
+    },
+    {
+      "itemIdentifier": "FDT26",
+      "outletIdentifier": "OUT018",
+      "itemType": "Dairy",
+      "actual": 1557.97,
+      "predicted": 1806.05
+    },
+    {
+      "itemIdentifier": "FDZ04",
+      "outletIdentifier": "OUT049",
+      "itemType": "Frozen Foods",
+      "actual": 822.26,
+      "predicted": 806.93
+    },
+    {
+      "itemIdentifier": "NCC18",
+      "outletIdentifier": "OUT010",
+      "itemType": "Household",
+      "actual": 1034.65,
+      "predicted": 416.57
+    },
+    {
+      "itemIdentifier": "FDC21",
+      "outletIdentifier": "OUT019",
+      "itemType": "Fruits and Vegetables",
+      "actual": 217.05,
+      "predicted": 257.69
+    },
+    {
+      "itemIdentifier": "FDQ28",
+      "outletIdentifier": "OUT027",
+      "itemType": "Frozen Foods",
+      "actual": 6024.16,
+      "predicted": 3739.37
+    },
+    {
+      "itemIdentifier": "NCY30",
+      "outletIdentifier": "OUT046",
+      "itemType": "Household",
+      "actual": 2535.37,
+      "predicted": 2773.47
+    },
+    {
+      "itemIdentifier": "FDI24",
+      "outletIdentifier": "OUT019",
+      "itemType": "Baking Goods",
+      "actual": 352.87,
+      "predicted": 382.21
+    },
+    {
+      "itemIdentifier": "NCH30",
+      "outletIdentifier": "OUT018",
+      "itemType": "Household",
+      "actual": 1358.23,
+      "predicted": 1812.49
+    },
+    {
+      "itemIdentifier": "NCI17",
+      "outletIdentifier": "OUT013",
+      "itemType": "Health and Hygiene",
+      "actual": 193.08,
+      "predicted": 1549.36
+    },
+    {
+      "itemIdentifier": "FDB49",
+      "outletIdentifier": "OUT046",
+      "itemType": "Baking Goods",
+      "actual": 492.69,
+      "predicted": 1695.4
+    },
+    {
+      "itemIdentifier": "DRF27",
+      "outletIdentifier": "OUT018",
+      "itemType": "Dairy",
+      "actual": 1225.07,
+      "predicted": 2456.06
+    },
+    {
+      "itemIdentifier": "FDO01",
+      "outletIdentifier": "OUT045",
+      "itemType": "Breakfast",
+      "actual": 1798.99,
+      "predicted": 2055.36
+    },
+    {
+      "itemIdentifier": "FDN33",
+      "outletIdentifier": "OUT027",
+      "itemType": "Snack Foods",
+      "actual": 2363.59,
+      "predicted": 2571.93
+    },
+    {
+      "itemIdentifier": "FDL40",
+      "outletIdentifier": "OUT027",
+      "itemType": "Frozen Foods",
+      "actual": 1641.2,
+      "predicted": 2625.13
+    },
+    {
+      "itemIdentifier": "FDN21",
+      "outletIdentifier": "OUT049",
+      "itemType": "Snack Foods",
+      "actual": 1611.24,
+      "predicted": 2398.68
+    },
+    {
+      "itemIdentifier": "FDL34",
+      "outletIdentifier": "OUT017",
+      "itemType": "Snack Foods",
+      "actual": 3246.44,
+      "predicted": 2285.57
+    },
+    {
+      "itemIdentifier": "FDI48",
+      "outletIdentifier": "OUT017",
+      "itemType": "Baking Goods",
+      "actual": 974.07,
+      "predicted": 685.77
+    },
+    {
+      "itemIdentifier": "FDK24",
+      "outletIdentifier": "OUT035",
+      "itemType": "Baking Goods",
+      "actual": 950.76,
+      "predicted": 772.99
+    },
+    {
+      "itemIdentifier": "FDE35",
+      "outletIdentifier": "OUT013",
+      "itemType": "Starchy Foods",
+      "actual": 761.68,
+      "predicted": 739.18
+    },
+    {
+      "itemIdentifier": "DRG27",
+      "outletIdentifier": "OUT046",
+      "itemType": "Dairy",
+      "actual": 690.43,
+      "predicted": 750.1
+    },
+    {
+      "itemIdentifier": "FDV10",
+      "outletIdentifier": "OUT035",
+      "itemType": "Snack Foods",
+      "actual": 1065.28,
+      "predicted": 735.71
+    },
+    {
+      "itemIdentifier": "DRL59",
+      "outletIdentifier": "OUT035",
+      "itemType": "Hard Drinks",
+      "actual": 1240.39,
+      "predicted": 948.88
+    },
+    {
+      "itemIdentifier": "FDU11",
+      "outletIdentifier": "OUT018",
+      "itemType": "Breads",
+      "actual": 2048.67,
+      "predicted": 2289.31
+    },
+    {
+      "itemIdentifier": "NCT29",
+      "outletIdentifier": "OUT045",
+      "itemType": "Health and Hygiene",
+      "actual": 1462.1,
+      "predicted": 1926.2
+    },
+    {
+      "itemIdentifier": "FDU57",
+      "outletIdentifier": "OUT010",
+      "itemType": "Snack Foods",
+      "actual": 451.41,
+      "predicted": 378.58
+    },
+    {
+      "itemIdentifier": "NCP17",
+      "outletIdentifier": "OUT018",
+      "itemType": "Health and Hygiene",
+      "actual": 383.5,
+      "predicted": 855.86
+    },
+    {
+      "itemIdentifier": "FDM36",
+      "outletIdentifier": "OUT046",
+      "itemType": "Baking Goods",
+      "actual": 3448.84,
+      "predicted": 2909.38
+    },
+    {
+      "itemIdentifier": "FDF22",
+      "outletIdentifier": "OUT010",
+      "itemType": "Snack Foods",
+      "actual": 427.44,
+      "predicted": 435.12
+    },
+    {
+      "itemIdentifier": "FDC28",
+      "outletIdentifier": "OUT045",
+      "itemType": "Frozen Foods",
+      "actual": 976.73,
+      "predicted": 1586.07
+    }
+  ]
+}

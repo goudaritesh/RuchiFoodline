@@ -1,0 +1,19 @@
+{
+  "source_label": "SAMPLE_INVENTORY_DATASET",
+  "file_name": "Grocery_Inventory_and_Sales_Dataset.csv",
+  "total_rows": 990,
+  "valid_rows": 990,
+  "rejected_rows": 0,
+  "duplicate_count": 0,
+  "data_quality_status": "CLEANED_WITH_WARNINGS",
+  "transformations": [
+    "Renamed misspelled column 'Catagory' to 'Category'.",
+    "Filled 1 missing Category values with 'Uncategorized'.",
+    "Parsed Unit_Price currency strings (e.g. '$4.50 ') into Decimal(12,2) values.",
+    "Parsed Date_Received, Last_Order_Date, and Expiration_Date to ISO YYYY-MM-DD dates.",
+    "Checked duplicate Product_ID records: 0 duplicates detected.",
+    "Evaluated Expiration_Date against system date (2026-12-05): 990 records already past expiration."
+  ],
+  "validation_errors": [],
+  "processed_at": "2026-12-05T07:51:52.204678+00:00"
+}
