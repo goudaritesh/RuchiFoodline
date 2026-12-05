@@ -4,6 +4,20 @@
 
 ---
 
+## Live Production Deployments (Vercel • Neon • Firebase)
+
+| Service | Live URL | Quick Links |
+|---|---|---|
+| **Customer Storefront (`apps/customer-web`)** | https://ruchi-foodline-web.vercel.app | [Catalog](https://ruchi-foodline-web.vercel.app/products) · [AI Assistant](https://ruchi-foodline-web.vercel.app/assistant) |
+| **Admin BI & Inventory Console (`apps/admin-dashboard`)** | https://ruchi-foodline-admin.vercel.app | Executive BI, FEFO Alerts & Geo-Temporal ML |
+| **Distributor B2B Portal (`apps/distributor-dashboard`)** | https://ruchi-foodline-distributor.vercel.app | Wholesale Catalog, MOQ Orders & Ledger |
+| **NestJS Backend API (`backend/nestjs-api`)** | https://ruchi-foodline-api.vercel.app/api/health | [Swagger UI](https://ruchi-foodline-api.vercel.app/api/docs/) |
+| **FastAPI AI & ML Engine (`ai-engine`)** | https://ruchi-foodline-ai.vercel.app/health | [Swagger UI](https://ruchi-foodline-ai.vercel.app/docs) |
+
+> **Cloud Stack:** Hosted on **Vercel** (`ruchi-foodline-web`, `ruchi-foodline-admin`, `ruchi-foodline-distributor`, `ruchi-foodline-api`, `ruchi-foodline-ai`), **Neon Serverless PostgreSQL** (Prisma ORM), and **Firebase** Auth + Cloud Firestore (`ruchifoofline`).
+
+---
+
 ## Live Application Screenshots
 
 ### 1. Consumer Storefront & Multi-Word Smart Search (`apps/customer-web` • `:3000`)
@@ -34,15 +48,15 @@
 
 ## Ecosystem Applications
 
-| Application / Service | Port | Tech Stack | Purpose |
+| Application / Service | Live URL / Local Port | Tech Stack | Purpose |
 |---|---|---|---|
-| `apps/customer-web` | `:3000` | Next.js 15, TypeScript, Tailwind CSS, TanStack Query | Consumer storefront, multi-word search, cart, coupons (`RUCHI10`), checkout, invoice PDF, ChatGPT-style Culinary AI |
-| `apps/admin-dashboard` | `:3001` | React, Vite, TypeScript, Recharts, TanStack Query | Executive BI, **State/City ML Inventory Dashboard**, FEFO warehouse alerts & expiry control |
-| `apps/distributor-dashboard` | `:3002` | React, Vite, TypeScript, TanStack Query | B2B wholesale registration, custom pricing, MOQ bulk ordering, PDF invoices, payment ledger |
+| `apps/customer-web` | [ruchi-foodline-web.vercel.app](https://ruchi-foodline-web.vercel.app) (`:3000`) | Next.js 15, TypeScript, Tailwind CSS, TanStack Query | Consumer storefront, multi-word search, cart, coupons (`RUCHI10`), checkout, invoice PDF, ChatGPT-style Culinary AI |
+| `apps/admin-dashboard` | [ruchi-foodline-admin.vercel.app](https://ruchi-foodline-admin.vercel.app) (`:3001`) | React, Vite, TypeScript, Recharts, TanStack Query | Executive BI, **State/City ML Inventory Dashboard**, FEFO warehouse alerts & expiry control |
+| `apps/distributor-dashboard` | [ruchi-foodline-distributor.vercel.app](https://ruchi-foodline-distributor.vercel.app) (`:3002`) | React, Vite, TypeScript, TanStack Query | B2B wholesale registration, custom pricing, MOQ bulk ordering, PDF invoices, payment ledger |
 | `apps/customer-mobile` | Mobile | Flutter, Dart, Riverpod, Dio, FCM | Native Android/iOS shopping app with cart, checkout & AI assistant |
-| `backend/nestjs-api` | `:4000` | NestJS, TypeScript, Prisma ORM, PDFKit, JWT, RBAC | Modular monolithic REST API (`/api/docs`), FEFO checkout transactions, branded PDF invoices, OTP MX verification |
-| `ai-engine` | `:8000` | Python 3.11, FastAPI, Scikit-learn, Pandas, Joblib | Sales regression models, inventory/expiry intelligence, TF-IDF Culinary RAG + TheMealDB lookup, PDF/CSV reports |
-| `database` | `:5432` | PostgreSQL 16 + Prisma ORM (`40+` models, `PGlite` dev server) | Normalized multi-domain commerce schema + isolated sample dataset tables |
+| `backend/nestjs-api` | [ruchi-foodline-api.vercel.app](https://ruchi-foodline-api.vercel.app/api/docs/) (`:4000`) | NestJS, TypeScript, Prisma ORM, PDFKit, JWT, RBAC | Modular monolithic REST API (`/api/docs`), FEFO checkout transactions, branded PDF invoices, OTP MX verification |
+| `ai-engine` | [ruchi-foodline-ai.vercel.app](https://ruchi-foodline-ai.vercel.app/docs) (`:8000`) | Python 3.12, FastAPI, Scikit-learn, Pandas, Joblib | Sales regression models, inventory/expiry intelligence, TF-IDF Culinary RAG + TheMealDB lookup, PDF/CSV reports |
+| `database` | Neon Postgres (`:5432` local) | PostgreSQL + Prisma ORM (`40+` models, `PGlite` dev server) | Normalized multi-domain commerce schema + isolated sample dataset tables |
 
 ---
 
@@ -184,10 +198,10 @@ flowchart LR
 
 | Role | Email | Password | Portal |
 |---|---|---|---|
-| Customer | `customer@ruchifoodline.demo` | `Customer@1234` | Storefront (`:3000`) & Flutter App |
-| Admin | `admin@ruchifoodline.demo` | `Admin@1234` | Admin BI & ML Inventory Console (`:3001`) |
-| Inventory Manager | `inventory@ruchifoodline.demo` | `Inventory@1234` | Warehouse & FEFO Operations (`:3001`) |
-| Approved Distributor | `distributor@ruchifoodline.demo` | `Distributor@1234` | Distributor B2B Portal (`:3002`) |
+| Customer | `customer@ruchifoodline.demo` | `Customer@1234` | [Customer Storefront](https://ruchi-foodline-web.vercel.app) (`:3000`) & Flutter App |
+| Admin | `admin@ruchifoodline.demo` | `Admin@1234` | [Admin BI Console](https://ruchi-foodline-admin.vercel.app) (`:3001`) |
+| Inventory Manager | `inventory@ruchifoodline.demo` | `Inventory@1234` | [Warehouse & FEFO Operations](https://ruchi-foodline-admin.vercel.app) (`:3001`) |
+| Approved Distributor | `distributor@ruchifoodline.demo` | `Distributor@1234` | [Distributor B2B Portal](https://ruchi-foodline-distributor.vercel.app) (`:3002`) |
 
 ---
 

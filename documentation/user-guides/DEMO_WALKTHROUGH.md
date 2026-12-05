@@ -1,12 +1,19 @@
 # End-to-End Portfolio Demonstration Guide
 
+## Live Production URLs (Vercel)
+- **Customer Storefront:** https://ruchi-foodline-web.vercel.app ([Products](https://ruchi-foodline-web.vercel.app/products) · [AI Assistant](https://ruchi-foodline-web.vercel.app/assistant))
+- **Admin BI & Inventory Console:** https://ruchi-foodline-admin.vercel.app
+- **Distributor B2B Portal:** https://ruchi-foodline-distributor.vercel.app
+- **NestJS API & Swagger Docs:** https://ruchi-foodline-api.vercel.app/api/docs/
+- **FastAPI AI Engine & Swagger Docs:** https://ruchi-foodline-ai.vercel.app/docs
+
 ## Demo Credentials (Seeded)
 | Role | Email | Password | Portal |
 |---|---|---|---|
-| Customer | `customer@ruchifoodline.demo` | `Customer@1234` | Customer Web (`:3000`) & Flutter App |
-| Admin | `admin@ruchifoodline.demo` | `Admin@1234` | Admin BI Dashboard (`:3001`) |
-| Inventory Manager | `inventory@ruchifoodline.demo` | `Inventory@1234` | Inventory & Warehouse Layout (`:3001`) |
-| Approved Distributor | `distributor@ruchifoodline.demo` | `Distributor@1234` | Distributor Portal (`:3002`) |
+| Customer | `customer@ruchifoodline.demo` | `Customer@1234` | [Customer Web](https://ruchi-foodline-web.vercel.app) (`:3000`) & Flutter App |
+| Admin | `admin@ruchifoodline.demo` | `Admin@1234` | [Admin BI Dashboard](https://ruchi-foodline-admin.vercel.app) (`:3001`) |
+| Inventory Manager | `inventory@ruchifoodline.demo` | `Inventory@1234` | [Inventory & Warehouse Layout](https://ruchi-foodline-admin.vercel.app) (`:3001`) |
+| Approved Distributor | `distributor@ruchifoodline.demo` | `Distributor@1234` | [Distributor Portal](https://ruchi-foodline-distributor.vercel.app) (`:3002`) |
 | Pending Distributor | `pending.dist@ruchifoodline.demo` | `Distributor@1234` | Pending Approval Demo (`:3002`) |
 
 ## Step-by-Step Live Walkthrough
