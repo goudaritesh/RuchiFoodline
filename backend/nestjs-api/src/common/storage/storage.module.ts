@@ -4,10 +4,16 @@ import path from 'node:path';
 
 @Injectable()
 export class StorageService {
-  private readonly baseDir = path.resolve(process.cwd(), 'uploads');
+  private readonly baseDir = process.env.VERCEL
+    ? '/tmp/ruchi-uploads'
+    : path.resolve(process.cwd(), 'uploads');
 
   constructor() {
-    fs.mkdirSync(this.baseDir, { recursive: true });
+    try {
+      fs.mkdirSync(this.baseDir, { recursive: true });
+    } catch {
+      // Read-only deployment filesystem fallback handled in /tmp on write
+    }
   }
 
   async saveObject(folder: string, fileName: string, buffer: Buffer): Promise<{ provider: string; key: string; url: string }> {

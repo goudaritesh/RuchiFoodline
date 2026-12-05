@@ -1,7 +1,9 @@
-import { ValidationPipe } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
+import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -21,10 +23,7 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const instanceId = process.env.INSTANCE_ID || `${os.hostname()}-${process.pid}`;
-
+export function configureNestApp(app: INestApplication, instanceId: string) {
   app.use(compression());
   app.use((_req: any, res: any, next: any) => {
     res.setHeader('X-Instance-Id', instanceId);
@@ -37,27 +36,23 @@ async function bootstrap() {
     }),
   );
 
-  const corsOrigins = Array.from(
-    new Set([
-      ...(process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:3001,http://localhost:3002')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      ...(process.env.NODE_ENV !== 'production'
-        ? [
-            'http://localhost:3000',
-            'http://localhost:3001',
-            'http://localhost:3002',
-            'http://127.0.0.1:3000',
-            'http://127.0.0.1:3001',
-            'http://127.0.0.1:3002',
-          ]
-        : []),
-    ]),
-  );
+  const explicitOrigins = (
+    process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:3001,http://localhost:3002'
+  )
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   app.enableCors({
-    origin: corsOrigins,
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      if (explicitOrigins.includes(origin)) return cb(null, true);
+      if (/^https:\/\/ruchi-[a-z0-9-]+\.vercel\.app$/i.test(origin)) return cb(null, true);
+      if (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):(3000|3001|3002)$/.test(origin)) {
+        return cb(null, true);
+      }
+      return cb(new Error('CORS origin not allowed'), false);
+    },
     credentials: true,
   });
 
@@ -80,10 +75,39 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
+}
+
+let cachedServerPromise: Promise<Express> | null = null;
+
+export async function getServerlessExpressApp(): Promise<Express> {
+  if (!cachedServerPromise) {
+    cachedServerPromise = (async () => {
+      const server = express();
+      const instanceId = process.env.INSTANCE_ID || `vercel-${process.pid}`;
+      const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+      configureNestApp(app, instanceId);
+      await app.init();
+      return server;
+    })();
+  }
+  return cachedServerPromise;
+}
+
+export default async function handler(req: Request, res: Response) {
+  const server = await getServerlessExpressApp();
+  return server(req, res);
+}
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  const instanceId = process.env.INSTANCE_ID || `${os.hostname()}-${process.pid}`;
+  configureNestApp(app, instanceId);
 
   const port = Number(process.env.PORT || 4000);
   await app.listen(port);
   console.log(`NestJS API [${instanceId}] running at http://localhost:${port}/api (Swagger: /api/docs)`);
 }
 
-bootstrap();
+if (!process.env.VERCEL && require.main === module) {
+  bootstrap();
+}

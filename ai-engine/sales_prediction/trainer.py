@@ -201,11 +201,18 @@ def train_and_evaluate_models(
     ]
 
     models_path = Path(models_dir)
-    models_path.mkdir(parents=True, exist_ok=True)
     model_artifact_path = models_path / "best_sales_model.joblib"
     report_path = models_path / "sales_model_report.json"
 
-    joblib.dump(best_pipeline, model_artifact_path)
+    try:
+        models_path.mkdir(parents=True, exist_ok=True)
+        joblib.dump(best_pipeline, model_artifact_path)
+    except OSError:
+        models_path = Path("/tmp/ruchi-models")
+        models_path.mkdir(parents=True, exist_ok=True)
+        model_artifact_path = models_path / "best_sales_model.joblib"
+        report_path = models_path / "sales_model_report.json"
+        joblib.dump(best_pipeline, model_artifact_path)
 
     report = {
         "source_label": "SAMPLE_SALES_DATASET",

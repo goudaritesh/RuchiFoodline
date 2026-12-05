@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import tempfile
@@ -51,6 +52,7 @@ MAX_CSV_UPLOAD_BYTES = 10 * 1024 * 1024
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https://ruchi-[a-z0-9-]+\.vercel\.app$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "x-internal-api-key"],
@@ -89,13 +91,26 @@ class RecommendationRequest(BaseModel):
 
 def _paths() -> dict[str, Path]:
     d = Path(settings.datasets_dir)
+    proc_base = Path("/tmp/ruchi-processed") if (d / "processed").exists() is False and os.getenv("VERCEL") else (d / "processed")
+    if os.getenv("VERCEL"):
+        # Read bundled processed CSVs if present, write updates to /tmp cleanly
+        sales_proc = (d / "processed" / "sales_cleaned.csv") if (d / "processed" / "sales_cleaned.csv").exists() else Path("/tmp/ruchi-processed/sales_cleaned.csv")
+        inv_proc = (d / "processed" / "inventory_cleaned.csv") if (d / "processed" / "inventory_cleaned.csv").exists() else Path("/tmp/ruchi-processed/inventory_cleaned.csv")
+        return {
+            "sales_raw": d / "raw" / "K_class_sales_clean.csv",
+            "sales_proc": sales_proc,
+            "sales_summary": Path("/tmp/ruchi-processed/sales_transformations.json"),
+            "inv_raw": d / "raw" / "Grocery_Inventory_and_Sales_Dataset.csv",
+            "inv_proc": inv_proc,
+            "inv_summary": Path("/tmp/ruchi-processed/inventory_transformations.json"),
+        }
     return {
         "sales_raw": d / "raw" / "K_class_sales_clean.csv",
-        "sales_proc": d / "processed" / "sales_cleaned.csv",
-        "sales_summary": d / "processed" / "sales_transformations.json",
+        "sales_proc": proc_base / "sales_cleaned.csv",
+        "sales_summary": proc_base / "sales_transformations.json",
         "inv_raw": d / "raw" / "Grocery_Inventory_and_Sales_Dataset.csv",
-        "inv_proc": d / "processed" / "inventory_cleaned.csv",
-        "inv_summary": d / "processed" / "inventory_transformations.json",
+        "inv_proc": proc_base / "inventory_cleaned.csv",
+        "inv_summary": proc_base / "inventory_transformations.json",
     }
 
 

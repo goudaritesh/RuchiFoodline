@@ -200,14 +200,20 @@ def clean_sales_dataset(
     )
 
     if output_csv_path:
-        out_path = Path(output_csv_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        valid_df.to_csv(out_path, index=False)
+        try:
+            out_path = Path(output_csv_path)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            valid_df.to_csv(out_path, index=False)
+        except OSError:
+            pass
 
     if summary_json_path:
-        s_path = Path(summary_json_path)
-        s_path.parent.mkdir(parents=True, exist_ok=True)
-        s_path.write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
+        try:
+            s_path = Path(summary_json_path)
+            s_path.parent.mkdir(parents=True, exist_ok=True)
+            s_path.write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
+        except OSError:
+            pass
 
     return valid_df, summary
 
@@ -329,13 +335,19 @@ def clean_inventory_dataset(
     )
 
     if output_csv_path:
-        out_path = Path(output_csv_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        valid_df.to_csv(out_path, index=False)
+        try:
+            out_path = Path(output_csv_path)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            valid_df.to_csv(out_path, index=False)
+        except OSError:
+            pass
 
     if summary_json_path:
-        s_path = Path(summary_json_path)
-        s_path.parent.mkdir(parents=True, exist_ok=True)
-        s_path.write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
+        try:
+            s_path = Path(summary_json_path)
+            s_path.parent.mkdir(parents=True, exist_ok=True)
+            s_path.write_text(json.dumps(asdict(summary), indent=2), encoding="utf-8")
+        except OSError:
+            pass
 
     return valid_df, summary
